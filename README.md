@@ -14,13 +14,15 @@ Keys are created in your browser; the server stores ciphertext, never plaintext.
 
 ## Screenshots
 
-| Chat (dark) | Chat (light) |
-|---|---|
-| ![Chat in dark theme](screenshots/chat-dark.png) | ![Chat in light theme](screenshots/chat-light.png) |
+Interface v2, shown with sample data.
 
-| Safety-number verification | Phone | Admin console |
+![Chat on desktop](screenshots/chat.png)
+
+![Sign-in page with the live encryption demo](screenshots/sign-in.png)
+
+| Chat list (phone) | Conversation (phone) | Safety-number verification |
 |---|---|---|
-| ![Verify a contact](screenshots/verify.png) | ![Phone layout](screenshots/phone.png) | ![Admin console](screenshots/admin.png) |
+| ![Chat list on a phone](screenshots/phone-list.png) | ![Conversation on a phone](screenshots/phone-chat.png) | ![Verify a contact](screenshots/phone-verify.png) |
 
 ---
 
@@ -50,7 +52,9 @@ Keys are created in your browser; the server stores ciphertext, never plaintext.
 - Kick (signs the user out everywhere), ban, delete account, close sign-ups, announcements
 
 **Interface**
-- Dark (default) and light "Paper & Cobalt" themes, matching [karconda.com](https://karconda.com)
+- Light "Envelope" design: grey paper, navy ink and a cobalt accent; a crosshatch marks anything that is sealed
+- Sign-in page demo that encrypts what you type with real AES-GCM, in your own tab
+- On phones, the chat list and the conversation are separate screens, and the back gesture works
 - Responsive down to small phones, keyboard accessible, no third-party scripts
 
 ---
@@ -126,7 +130,7 @@ flowchart LR
   hashed session tokens, scoped admin sessions), ciphertext reflection (AAD binding), key storage
   (non-extractable keys), replay protection, abuse limits (rate limits, bans, stranger caps, blocking).
 - **Tested end to end** — server unit tests plus real-browser tests (Playwright) covering encryption,
-  reconnects, groups, admin actions, and a visual audit of 136 screens in both themes on desktop and phone.
+  reconnects, groups, admin actions, and a visual audit of 136 screens on desktop and phone.
 - **Deployed and operated** — Cloudflare Pages + proxy, origin certificates, firewall limited to Cloudflare,
   systemd service, strict Content-Security-Policy, self-hosted fonts.
 

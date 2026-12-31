@@ -38,16 +38,18 @@ Interface v2, shown with sample data.
 
 **Security & privacy**
 - Safety-number verification (compare 12 blocks out-of-band), key-change warnings that pause the chat
-- Block / unblock; strangers are capped until you reply
-- Online status and typing visible only to your contacts
+- Block / unblock; strangers are capped until you reply, and people you block see you as offline
+- Online status, typing and receipts visible only to people you've replied to or share a group with; hidden mode
+- Sign-ins are tied to one browser, so a copied session token doesn't work elsewhere
 - Password strength check + breach check (Have I Been Pwned, k-anonymity — only a 5-character hash prefix is sent)
 - Replay protection, reflection-proof ciphertexts (see below)
 
 **Groups**
+- See who can read a group before you first write in it, and again whenever someone joins
 - Owner tools: remove members, change or remove the group password, delete the group for everyone
 - Ownership passes on automatically when the owner leaves; join/leave notices for everyone
 
-**Admin console** (`/admin.html`, separate short-lived sessions)
+**Admin console** (behind Cloudflare Zero Trust, separate short-lived sessions)
 - Live stats, online users, accounts, storage per user, audit log
 - Kick (signs the user out everywhere), ban, delete account, close sign-ups, announcements
 
@@ -82,9 +84,9 @@ flowchart LR
 | Part | Tech | Notes |
 |---|---|---|
 | Web client | Vanilla JS, WebCrypto, IndexedDB | No framework, no build step, no third-party scripts; strict CSP |
-| Server | Python 3 · `asyncio` · `websockets` · `aiosqlite` · `argon2-cffi` | Single process, ~3,200 lines |
+| Server | Python 3 · `asyncio` · `websockets` · `aiosqlite` · `argon2-cffi` | Single process, ~3,800 lines |
 | Storage | SQLite in WAL mode | Ciphertext, public keys, encrypted key backups, hashed sessions |
-| Hosting | Cloudflare Pages + Cloudflare proxy, Ubuntu VM, systemd | Firewall allows only Cloudflare IPs to reach port 8443 |
+| Hosting | Cloudflare Pages + Cloudflare proxy, Ubuntu VM, systemd | Firewall allows only Cloudflare IPs to reach port 8443; the server runs as its own account without sudo |
 
 ---
 
@@ -108,7 +110,8 @@ flowchart LR
   **Argon2id** hash of that value.
 - To use the account on another device, the private key is backed up to the server encrypted with
   **AES-GCM** under a key from `PBKDF2-SHA-256(password, 600,000 iterations)`.
-- Reconnects use random session tokens; the server stores only their SHA-256 hash.
+- Reconnects use random session tokens; the server stores only their SHA-256 hash. Each use also needs a proof
+  (HMAC over a fresh server challenge) made with a non-extractable key that stays in that browser.
 
 ---
 
@@ -116,11 +119,11 @@ flowchart LR
 
 | The server **cannot** | The server **can** see / do |
 |---|---|
-| Read messages or files | Usernames, who talks to whom, when, and message sizes |
-| Read or change a message without detection | Group membership, IP addresses (basic logs) |
+| Read private or group messages and files | Usernames, who talks to whom, when, and message sizes; everything in the public lobby |
+| Change a message without detection | Group names and members, block lists, read status, IP addresses (basic logs) |
 | Replay or reflect old messages unnoticed | Delay, drop or withhold messages |
 | Learn passwords | Offer a fake public key — **detectable** with safety numbers |
-| Unlock the key backup without the password | Add someone to a group — **visible** as a join notice |
+| Unlock the key backup without the password | Add someone to a group — **visible** as a join notice, and you're asked before writing to them |
 
 ---
 
@@ -128,11 +131,13 @@ flowchart LR
 
 - **Security work done in rounds** — production audit, then fixes for authentication (derived login secrets,
   hashed session tokens, scoped admin sessions), ciphertext reflection (AAD binding), key storage
-  (non-extractable keys), replay protection, abuse limits (rate limits, bans, stranger caps, blocking).
+  (non-extractable keys), replay protection, abuse limits (rate limits, bans, stranger caps, blocking),
+  and sessions bound to one browser.
 - **Tested end to end** — server unit tests plus real-browser tests (Playwright) covering encryption,
   reconnects, groups, admin actions, and a visual audit of 136 screens on desktop and phone.
 - **Deployed and operated** — Cloudflare Pages + proxy, origin certificates, firewall limited to Cloudflare,
-  systemd service, strict Content-Security-Policy, self-hosted fonts.
+  locked-down systemd service, strict Content-Security-Policy, self-hosted fonts, pinned and checksummed Python
+  packages, nightly backups, and an installer that backs up first and rolls back if the new version won't start.
 
 ---
 
